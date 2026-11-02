@@ -21,23 +21,24 @@ LV importiert befüllt, bevor der Graph läuft.
 0a. **`00a_list_unique_geraetebezeichnungen.py`** *(eigenständiges
     Hilfsskript, nicht Teil der Nachtrags-Pipeline)* – fertig verdrahtet
     in **`dynamo/GA_Geraeteliste.dyn`**, einfach öffnen und ausführen.
-   Durchsucht **ohne weitere Auswahl-Nodes** das gesamte aktuelle Projekt
-   (`FilteredElementCollector(doc)`, keine View- oder Kategorie-
-   Einschränkung nötig) nach Elementen, die den Parameter
-   `GERAETEBEZEICHNUNG` oder `Modell` besitzen (Instanz- oder
-   Typparameter – `Modell` ist bei vielen Familien ein Typparameter).
-   Bevorzugt wird `GERAETEBEZEICHNUNG` gelesen, ist das Feld leer,
-   ersatzweise `Modell`. Elemente ohne beide Parameter werden ignoriert
-   (dadurch bleibt die Liste implizit auf GA-relevante Bauteile
-   beschränkt, ohne dass Kategorien manuell gewählt werden müssen).
-   Ergebnis: eine **duplikatfreie, alphabetisch sortierte Liste** der
-   gefundenen Werte – Ausgangsbasis für eine eigene (Dummy-)Datenbank.
-   - Knoten: nur **1× Python Script** (der Code aus der `.py`-Datei) →
-     **1× Watch** zur Anzeige. Keine Inputs nötig.
-   - Output: `[unique_values, skipped]` – `unique_values` ist die fertige
-     Liste, `skipped` listet die Element-IDs, bei denen zwar einer der
-     beiden Parameter existiert, aber kein Wert eingetragen ist (zur
-     Vollständigkeitskontrolle).
+   Exportiert alle Kombinationen aus `GERÄTEBEZEICHNUNG` und `Modell` als
+   **CSV-Datei** – Ausgangsbasis für eine eigene (Dummy-)Datenbank.
+   1. Sammelt alle Bauteile des Projekts, bei denen `GERÄTEBEZEICHNUNG`
+      (auch Schreibweise `GERAETEBEZEICHNUNG`) oder `Modell` befüllt ist.
+      Instanzwert hat Vorrang, sonst wird der Wert am Elementtyp gelesen.
+   2. **Fenster mit Häkchen-Liste:** zeigt nur Kategorien, die solche
+      Bauteile enthalten, inkl. Stückzahl; Button „Alle auswählen".
+   3. **„Speichern unter"-Dialog** für die CSV-Datei.
+   4. Schreibt jede Kombination (`GERÄTEBEZEICHNUNG`, `Modell`) **genau
+      einmal**, alphabetisch sortiert, mit Kopfzeile. Format:
+      Semikolon-getrennt, UTF-8 mit BOM – öffnet sich per Doppelklick
+      korrekt in deutschem Excel (inkl. Umlaute).
+   - Knoten: nur **1× Python Script** → **1× Watch**. Keine Inputs nötig.
+   - Output: `[meldung, zeilen]` – Statusmeldung (Pfad, Zeilenanzahl oder
+     Abbruchgrund) und die exportierten Zeilen zur Kontrolle.
+   - Erneut ausführen: Dynamo führt einen Node ohne Eingänge nur einmal
+     aus. Für einen zweiten Lauf die `.dyn` neu öffnen (oder über den
+     Dynamo Player starten).
 
 0. **`00_lv_zuordnung_by_typ.py`** *(optionaler Vorlauf-Schritt)*
    Ordnet Bauteilen der **aktiven Ansicht** anhand des Shared Parameters
