@@ -1,0 +1,365 @@
+{
+  "Uuid": "67dc996f-d31e-4803-9b6a-3932ca4ae49e",
+  "IsCustomNode": false,
+  "Description": "LV-Zuordnung v3: sucht Modell, sonst GERÄTEBEZEICHNUNG in Spalte 1 der Datenbank-CSV und schreibt die LV-Nummer in LV_Nummer. Überschreibt nie. Testlauf zuerst.",
+  "Name": "LV_Zuordnung_v3",
+  "ElementResolver": {
+    "ResolutionMap": {}
+  },
+  "Inputs": [
+    {
+      "Id": "89b288db023a41b2a506c125453c8df0",
+      "Name": "1 Datenbank-CSV",
+      "Type": "string",
+      "Type2": "string",
+      "Value": "",
+      "Description": "Ermöglicht die Auswahl einer Datei auf dem System und gibt ihren Dateipfad zurück",
+      "SelectedIndex": 0
+    },
+    {
+      "Id": "4961d99259af4910865d9aa05b37b656",
+      "Name": "2 Testlauf (True = nichts schreiben)",
+      "Type": "boolean",
+      "Type2": "boolean",
+      "Value": "true",
+      "Description": "Ermöglicht die Auswahl zwischen True und False",
+      "SelectedIndex": 0
+    },
+    {
+      "Id": "fc7171920c5142e688a6fca4095eef01",
+      "Name": "3 Parameter Gerätebezeichnung",
+      "Type": "string",
+      "Type2": "string",
+      "Value": "GERÄTEBEZEICHNUNG",
+      "Description": "Erstellt eine Zeichenfolge.",
+      "SelectedIndex": 0
+    },
+    {
+      "Id": "5fbe59d2893a4fd594195308522aba98",
+      "Name": "4 Zielparameter",
+      "Type": "string",
+      "Type2": "string",
+      "Value": "LV_Nummer",
+      "Description": "Erstellt eine Zeichenfolge.",
+      "SelectedIndex": 0
+    }
+  ],
+  "Outputs": [
+    {
+      "Id": "c1c5fcb0d42448d1b60e92d9a3e3a6c2",
+      "Name": "Ergebnis",
+      "Type": "unknown",
+      "InitialValue": "",
+      "Description": "Visualisiert die Eingabe des Blocks als Ausgabe des Blocks"
+    }
+  ],
+  "Nodes": [
+    {
+      "ConcreteType": "CoreNodeModels.Input.Filename, CoreNodeModels",
+      "Id": "89b288db023a41b2a506c125453c8df0",
+      "NodeType": "ExtensionNode",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "0cd49521d47840ecbfdbff8065a3ec4a",
+          "Name": "",
+          "Description": "Dateipfad",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Ermöglicht die Auswahl einer Datei auf dem System und gibt ihren Dateipfad zurück",
+      "HintPath": "",
+      "InputValue": ""
+    },
+    {
+      "ConcreteType": "CoreNodeModels.Input.BoolSelector, CoreNodeModels",
+      "Id": "4961d99259af4910865d9aa05b37b656",
+      "NodeType": "BooleanInputNode",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "d9a559f00aed41bbbf4db2be04647f9f",
+          "Name": "",
+          "Description": "Boolean",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Ermöglicht die Auswahl zwischen True und False",
+      "InputValue": true
+    },
+    {
+      "ConcreteType": "CoreNodeModels.Input.StringInput, CoreNodeModels",
+      "Id": "fc7171920c5142e688a6fca4095eef01",
+      "NodeType": "StringInputNode",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "0b5231ddb75f4bc49fb48fe891ef3fbc",
+          "Name": "",
+          "Description": "String",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Erstellt eine Zeichenfolge.",
+      "InputValue": "GERÄTEBEZEICHNUNG"
+    },
+    {
+      "ConcreteType": "CoreNodeModels.Input.StringInput, CoreNodeModels",
+      "Id": "5fbe59d2893a4fd594195308522aba98",
+      "NodeType": "StringInputNode",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "41dcae992d8d43a2bb2fc3e04ec2b8ab",
+          "Name": "",
+          "Description": "String",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Erstellt eine Zeichenfolge.",
+      "InputValue": "LV_Nummer"
+    },
+    {
+      "ConcreteType": "PythonNodeModels.PythonNode, PythonNodeModels",
+      "Code": "# -*- coding: utf-8 -*-\n\"\"\"Dynamo Python Script node: LV-Nummer aus Datenbank-CSV zuweisen (v3, ohne KI).\n\nJe Bauteil der gewaehlten Kategorien:\n  1. 'Modell' in Spalte 1 der Datenbank suchen\n  2. ohne Treffer: 'GERAETEBEZEICHNUNG' in Spalte 1 suchen\n  Vergleich ohne Leerzeichen und ohne Gross-/Kleinschreibung.\n  Passen Modell und Geraetebezeichnung auf UNTERSCHIEDLICHE LV-Nummern -> nichts schreiben, melden.\n  Steht ein Wert in der Datenbank mehrfach mit unterschiedlichen LV-Nummern -> nichts schreiben, melden.\n  LV_Nummer schon gefuellt -> nie ueberschreiben; weicht sie von der Datenbank ab -> melden.\n\nInputs:  IN[0] Datenbank-CSV (Spalte 1 = Typ/Modell/Geraetebezeichnung, Spalte 2 = LV-Nummer)\n         IN[1] Testlauf (True = nichts schreiben, nur Ergebnis zeigen; Standard True)\n         IN[2] Name des Parameters Geraetebezeichnung (leer = 'GERÄTEBEZEICHNUNG';\n               Schreibweise mit Ae/Ä, Leerzeichen, _ und Gross/Klein egal)\n         IN[3] Name des Zielparameters (leer = 'LV_Nummer')\nOutput:  Zusammenfassung; Dateien im Ordner LV_Zuordnung_v3_<Zeit> auf dem Desktop.\n\nStatus: nur mit simulierten Daten getestet. Test in echtem Revit steht aus.\nKompatibel mit CPython3 und PythonNet3 (keine f-Strings).\"\"\"\n\nimport datetime\nimport io\nimport os\nimport re\n\nimport clr\nclr.AddReference('RevitAPI')\nclr.AddReference('RevitServices')\nclr.AddReference('System.Windows.Forms')\nclr.AddReference('System.Drawing')\nimport System\nfrom Autodesk.Revit.DB import (BuiltInParameter, CategoryType,\n\tFilteredElementCollector, StorageType)\nfrom RevitServices.Persistence import DocumentManager\nfrom RevitServices.Transactions import TransactionManager\nfrom System.Drawing import Point, Size\nfrom System.Windows.Forms import (Button, CheckedListBox, DialogResult,\n\tDockStyle, Form, FormStartPosition, Label, Panel)\n\ndoc = DocumentManager.Instance.CurrentDBDocument\n\n\ndef text_input(value):\n\treturn '' if value is None else str(value).strip()\n\n\nDB_PATH = text_input(IN[0])\nTEST_RUN = IN[1] is not False  # nur ein ausdrueckliches False schreibt\nDEVICE_PARAM = text_input(IN[2]) or 'GERÄTEBEZEICHNUNG'\nTARGET = text_input(IN[3]) or 'LV_Nummer'\n\n\n# --- Vergleich ----------------------------------------------------------------\n\ndef norm_value(text):\n\t\"\"\"Ohne Leerzeichen, Gross-/Kleinschreibung egal.\"\"\"\n\treturn re.sub(r'\\s+', '', text or '').upper()\n\n\ndef norm_name(text):\n\t\"\"\"Parameternamen tolerant vergleichen: Ae/Ä, Leerzeichen, _ und - egal.\"\"\"\n\tt = (text or '').upper()\n\tfor a, b in ((u'Ä', 'AE'), (u'Ö', 'OE'), (u'Ü', 'UE'), (u'ß', 'SS')):\n\t\tt = t.replace(a, b)\n\treturn re.sub(r'[^0-9A-Z]', '', t)\n\n\n# --- Datenbank ------------------------------------------------------------------\n\ndef read_lines(path):\n\tfor encoding in ('utf-8-sig', 'cp1252'):\n\t\ttry:\n\t\t\twith io.open(path, 'r', encoding=encoding) as f:\n\t\t\t\treturn f.read().splitlines()\n\t\texcept UnicodeDecodeError:\n\t\t\tcontinue\n\treturn []\n\n\ndef read_database(path):\n\t\"\"\"Gibt (mapping, konflikte, unlesbar) zurueck. ';', Tab oder ',' als Trennzeichen,\n\tmit oder ohne Kopfzeile, Anfuehrungszeichen werden ignoriert.\"\"\"\n\tmapping = {}\n\tconflicts = {}\n\tinvalid = []\n\tfor number, line in enumerate(read_lines(path), 1):\n\t\tcleaned = line.replace('\"', '').strip().strip(';,\\t ')\n\t\tif not cleaned:\n\t\t\tcontinue\n\t\tparts = re.split(r'[;\\t]', cleaned)\n\t\tif len(parts) < 2:\n\t\t\tparts = cleaned.split(',')\n\t\tkey = norm_value(parts[0])\n\t\tlv = parts[1].strip() if len(parts) > 1 else ''\n\t\tif number == 1 and key in ('TYP', 'TYPE', 'MODELL', 'MODEL', 'GERAETEBEZEICHNUNG', u'GERÄTEBEZEICHNUNG', 'SCHLUESSEL'):\n\t\t\tcontinue\n\t\tif not key or not lv:\n\t\t\tinvalid.append(number)\n\t\t\tcontinue\n\t\tif key in mapping and mapping[key] != lv:\n\t\t\tconflicts.setdefault(key, set([mapping[key]])).add(lv)\n\t\tmapping.setdefault(key, lv)\n\treturn mapping, conflicts, invalid\n\n\n# --- Revit ------------------------------------------------------------------------\n\ndef id_value(element_id):\n\tvalue = getattr(element_id, 'Value', None)  # Revit 2024+\n\tif value is None:\n\t\tvalue = element_id.IntegerValue\n\treturn int(value)\n\n\ndef param_text(p):\n\tif p is None:\n\t\treturn ''\n\tif p.StorageType == StorageType.String:\n\t\treturn (p.AsString() or '').strip()\n\treturn (p.AsValueString() or '').strip() if p.HasValue else ''\n\n\ndef find_named(element, wanted):\n\t\"\"\"Parameter mit tolerantem Namensvergleich (Ä/AE, Leerzeichen, Gross/Klein).\"\"\"\n\tif element is None:\n\t\treturn None\n\tp = element.LookupParameter(wanted)\n\tif p is not None:\n\t\treturn p\n\ttarget = norm_name(wanted)\n\tfor p in element.Parameters:\n\t\tif norm_name(p.Definition.Name) == target:\n\t\t\treturn p\n\treturn None\n\n\ndef value_inst_or_type(el, el_type, built_in, name):\n\tfor target in (el, el_type):\n\t\tif target is None:\n\t\t\tcontinue\n\t\tp = target.get_Parameter(built_in) if built_in is not None else None\n\t\tif p is None:\n\t\t\tp = find_named(target, name)\n\t\ttext = param_text(p)\n\t\tif text:\n\t\t\treturn text\n\treturn ''\n\n\ndef model_categories_with_elements(document):\n\tresult = []\n\tfor cat in document.Settings.Categories:\n\t\tif cat.CategoryType != CategoryType.Model:\n\t\t\tcontinue\n\t\tcount = FilteredElementCollector(document).OfCategoryId(cat.Id) \\\n\t\t\t.WhereElementIsNotElementType().GetElementCount()\n\t\tif count:\n\t\t\tresult.append((cat.Name, cat.Id, count))\n\tresult.sort(key=lambda c: c[0].lower())\n\treturn result\n\n\ndef ask_for_categories(categories):\n\tform = Form()\n\tform.Text = 'LV-Nummer zuweisen - ' + ('TESTLAUF (es wird nichts geschrieben)' if TEST_RUN else 'SCHREIBEN')\n\tform.StartPosition = FormStartPosition.CenterScreen\n\tform.Size = Size(480, 600)\n\tform.TopMost = True\n\tbox = CheckedListBox()\n\tbox.CheckOnClick = True\n\tbox.Dock = DockStyle.Fill\n\tfor name, _, count in categories:\n\t\tbox.Items.Add('{0}   ({1} Elemente)'.format(name, count))\n\tbuttons = Panel()\n\tbuttons.Dock = DockStyle.Bottom\n\tbuttons.Height = 50\n\tok = Button()\n\tok.Text = 'OK'\n\tok.DialogResult = DialogResult.OK\n\tok.Size = Size(100, 30)\n\tok.Location = Point(240, 10)\n\tcancel = Button()\n\tcancel.Text = 'Abbrechen'\n\tcancel.DialogResult = DialogResult.Cancel\n\tcancel.Size = Size(100, 30)\n\tcancel.Location = Point(350, 10)\n\tbuttons.Controls.Add(ok)\n\tbuttons.Controls.Add(cancel)\n\tlabel = Label()\n\tlabel.Text = 'Kategorien anhaken, deren Bauteile eine LV-Nummer bekommen sollen:'\n\tlabel.Dock = DockStyle.Top\n\tlabel.Height = 40\n\tform.Controls.Add(box)\n\tform.Controls.Add(buttons)\n\tform.Controls.Add(label)\n\tform.AcceptButton = ok\n\tform.CancelButton = cancel\n\tif form.ShowDialog() != DialogResult.OK:\n\t\treturn None\n\treturn [categories[int(i)] for i in box.CheckedIndices]\n\n\n# --- Ausgabe ----------------------------------------------------------------------\n\ndef csv_field(value):\n\ttext = '' if value is None else str(value)\n\tif ';' in text or '\"' in text or '\\n' in text:\n\t\ttext = '\"' + text.replace('\"', '\"\"') + '\"'\n\treturn text\n\n\ndef write_csv(path, rows):\n\tlines = [';'.join(csv_field(v) for v in row) for row in rows]\n\twith io.open(path, 'w', encoding='utf-8-sig', newline='') as f:\n\t\tf.write(u'\\r\\n'.join(lines) + u'\\r\\n')\n\n\n# --- Hauptablauf -------------------------------------------------------------------\n\ndef lookup(database, conflicts, value):\n\t\"\"\"Gibt (lv, hinweis) zurueck: lv = None ohne Treffer, 'KONFLIKT' bei mehrdeutiger Datenbank.\"\"\"\n\tkey = norm_value(value)\n\tif not key or key not in database:\n\t\treturn None, ''\n\tif key in conflicts:\n\t\treturn 'KONFLIKT', 'Datenbank: ' + value + ' mehrfach mit ' + ', '.join(sorted(conflicts[key]))\n\treturn database[key], ''\n\n\ndef run():\n\tif not DB_PATH or not os.path.isfile(DB_PATH):\n\t\treturn 'FEHLER: Datenbank-CSV nicht gefunden: ' + DB_PATH\n\tdatabase, conflicts, invalid = read_database(DB_PATH)\n\tif not database:\n\t\treturn 'FEHLER: In der Datenbank wurde keine gueltige Zeile gefunden.'\n\tselected = ask_for_categories(model_categories_with_elements(doc))\n\tif not selected:\n\t\treturn 'Abgebrochen bzw. keine Kategorie angehakt. Es wurde nichts veraendert.'\n\n\ttype_cache = {}\n\trows = []\n\twrites = {}  # Ziel-Element-ID -> {'p':, 'values': set, 'rows': [...]}\n\n\tfor cat_name, cat_id, _ in selected:\n\t\tfor el in FilteredElementCollector(doc).OfCategoryId(cat_id).WhereElementIsNotElementType():\n\t\t\ttid = el.GetTypeId()\n\t\t\ttkey = id_value(tid) if tid is not None else -1\n\t\t\tif tkey not in type_cache:\n\t\t\t\tt = doc.GetElement(tid) if tkey >= 0 else None\n\t\t\t\ttype_cache[tkey] = {\n\t\t\t\t\t'el': t,\n\t\t\t\t\t'familie': param_text(t.get_Parameter(BuiltInParameter.SYMBOL_FAMILY_NAME_PARAM)) if t else '',\n\t\t\t\t\t'typ': param_text(t.get_Parameter(BuiltInParameter.SYMBOL_NAME_PARAM)) if t else '',\n\t\t\t\t}\n\t\t\tti = type_cache[tkey]\n\t\t\tt = ti['el']\n\t\t\tmodell = value_inst_or_type(el, t, BuiltInParameter.ALL_MODEL_MODEL, 'Modell')\n\t\t\tgeraet = value_inst_or_type(el, t, None, DEVICE_PARAM)\n\t\t\trow = [id_value(el.Id), cat_name, ti['familie'], ti['typ'], modell, geraet]\n\n\t\t\tlv_m, note_m = lookup(database, conflicts, modell)\n\t\t\tlv_g, note_g = lookup(database, conflicts, geraet)\n\t\t\tif lv_m == 'KONFLIKT' or (lv_m is None and lv_g == 'KONFLIKT'):\n\t\t\t\trows.append(row + ['', '', '', 'Datenbank-Konflikt', note_m or note_g])\n\t\t\t\tcontinue\n\t\t\tif lv_m and lv_g and lv_g != 'KONFLIKT' and lv_m != lv_g:\n\t\t\t\trows.append(row + ['', '', '', 'Widerspruch',\n\t\t\t\t\t'Modell -> ' + lv_m + ', Geraetebezeichnung -> ' + lv_g])\n\t\t\t\tcontinue\n\t\t\tif lv_m:\n\t\t\t\tlv, source = lv_m, 'Modell'\n\t\t\telif lv_g:\n\t\t\t\tlv, source = lv_g, 'Geraetebezeichnung'\n\t\t\telse:\n\t\t\t\trows.append(row + ['', '', '', 'kein Treffer',\n\t\t\t\t\t'Modell und Geraetebezeichnung leer' if not modell and not geraet else 'nicht in der Datenbank'])\n\t\t\t\tcontinue\n\n\t\t\t# Ziel: Exemplarparameter, sonst Typparameter\n\t\t\ttarget_el, p = el, find_named(el, TARGET)\n\t\t\tif p is None and t is not None:\n\t\t\t\ttarget_el, p = t, find_named(t, TARGET)\n\t\t\tif p is None or p.StorageType != StorageType.String:\n\t\t\t\trows.append(row + [source, lv, '', 'Zielparameter fehlt', \"'\" + TARGET + \"' nicht gefunden oder kein Text\"])\n\t\t\t\tcontinue\n\t\t\texisting = (p.AsString() or '').strip()\n\t\t\tif existing:\n\t\t\t\tif norm_value(existing) == norm_value(lv):\n\t\t\t\t\trows.append(row + [source, lv, existing, 'bereits richtig', ''])\n\t\t\t\telse:\n\t\t\t\t\trows.append(row + [source, lv, existing, 'abweichend (nicht ueberschrieben)',\n\t\t\t\t\t\t'vorhanden ' + existing + ', Datenbank ' + lv])\n\t\t\t\tcontinue\n\t\t\tif p.IsReadOnly:\n\t\t\t\trows.append(row + [source, lv, '', 'schreibgeschuetzt', ''])\n\t\t\t\tcontinue\n\t\t\tkey = id_value(target_el.Id)\n\t\t\tw = writes.setdefault(key, {'p': p, 'values': set(), 'rows': [], 'type': target_el is not el})\n\t\t\tw['values'].add(lv)\n\t\t\tr = row + [source, lv, '', '', '']\n\t\t\tw['rows'].append(r)\n\t\t\trows.append(r)\n\n\twritten = 0\n\tif not TEST_RUN and writes:\n\t\tTransactionManager.Instance.EnsureInTransaction(doc)\n\ttry:\n\t\tfor key, w in writes.items():\n\t\t\tif len(w['values']) > 1:\n\t\t\t\tfor r in w['rows']:\n\t\t\t\t\tr[9] = 'Typ uneinheitlich'\n\t\t\t\t\tr[10] = 'Typparameter, aber verschiedene LV-Nummern: ' + ', '.join(sorted(w['values']))\n\t\t\t\tcontinue\n\t\t\tif TEST_RUN:\n\t\t\t\tfor r in w['rows']:\n\t\t\t\t\tr[9] = 'wuerde geschrieben (Testlauf)'\n\t\t\t\tcontinue\n\t\t\ttry:\n\t\t\t\tw['p'].Set(list(w['values'])[0])\n\t\t\t\tfor r in w['rows']:\n\t\t\t\t\tr[9] = 'geschrieben'\n\t\t\t\twritten += len(w['rows'])\n\t\t\texcept Exception as ex:\n\t\t\t\tfor r in w['rows']:\n\t\t\t\t\tr[9] = 'Schreibfehler'\n\t\t\t\t\tr[10] = 'belegt oder gesperrt? ' + str(ex)\n\tfinally:\n\t\tif not TEST_RUN and writes:\n\t\t\tTransactionManager.Instance.TransactionTaskDone()\n\n\tfolder = os.path.join(System.Environment.GetFolderPath(System.Environment.SpecialFolder.Desktop),\n\t\t'LV_Zuordnung_v3_' + datetime.datetime.now().strftime('%Y-%m-%d_%H-%M-%S'))\n\tos.makedirs(folder)\n\theader = ['Element-ID', 'Kategorie', 'Familie', 'Typ', 'Modell', DEVICE_PARAM, 'Treffer ueber',\n\t\t'LV-Nummer Datenbank', 'LV-Nummer vorhanden', 'Status', 'Hinweis']\n\twrite_csv(os.path.join(folder, '1_Ergebnis_alle_Bauteile.csv'), [header] + rows)\n\tok_states = ('geschrieben', 'wuerde geschrieben (Testlauf)', 'bereits richtig')\n\tproblems = [r for r in rows if r[9] not in ok_states]\n\twrite_csv(os.path.join(folder, '2_Pruefliste.csv'), [header] + problems)\n\n\tcounts = {}\n\tfor r in rows:\n\t\tcounts[r[9]] = counts.get(r[9], 0) + 1\n\tlines = ['FERTIG - ' + ('TESTLAUF: es wurde nichts geschrieben' if TEST_RUN else 'es wurde geschrieben'),\n\t\t'Kategorien: ' + ', '.join(c[0] for c in selected),\n\t\t'Datenbank: {0} Eintraege, {1} Konflikte, {2} unlesbare Zeilen'.format(len(database), len(conflicts), len(invalid)),\n\t\t'Bauteile: {0}'.format(len(rows))]\n\tfor state in sorted(counts, key=lambda s: -counts[s]):\n\t\tlines.append('  {0}: {1}'.format(state, counts[state]))\n\tlines.append('Pruefliste: {0} Bauteile'.format(len(problems)))\n\tlines.append('Ergebnisordner: ' + folder)\n\treturn '\\n'.join(lines)\n\n\nOUT = run()\n",
+      "Engine": "CPython3",
+      "EngineName": "CPython3",
+      "VariableInputPorts": true,
+      "Id": "83a52900df854d54b2a9eb3cf8f31ce6",
+      "NodeType": "PythonScriptNode",
+      "Inputs": [
+        {
+          "Id": "18cb8155b7e04d0184fe33ea85d72338",
+          "Name": "IN[0]",
+          "Description": "Input #0",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        },
+        {
+          "Id": "7629e77c9ee54217ac13cf6a47b61726",
+          "Name": "IN[1]",
+          "Description": "Input #1",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        },
+        {
+          "Id": "0bb8e3ba68e24b4298b3f1301f397190",
+          "Name": "IN[2]",
+          "Description": "Input #2",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        },
+        {
+          "Id": "a2c6e90462214dda834a3cd6ca822cd6",
+          "Name": "IN[3]",
+          "Description": "Input #3",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Outputs": [
+        {
+          "Id": "29d515a099874efab4aebeefb901e05c",
+          "Name": "OUT",
+          "Description": "Ergebnis des Python-Skripts",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Führt ein eingebettetes Python-Skript aus."
+    },
+    {
+      "ConcreteType": "CoreNodeModels.Watch, CoreNodeModels",
+      "WatchWidth": 560.0,
+      "WatchHeight": 260.0,
+      "Id": "c1c5fcb0d42448d1b60e92d9a3e3a6c2",
+      "NodeType": "ExtensionNode",
+      "Inputs": [
+        {
+          "Id": "8abeedd82abe42478490d1deca819671",
+          "Name": "",
+          "Description": "Knoten, der ausgewertet werden soll.",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Outputs": [
+        {
+          "Id": "58aef4fc255e412f8415a7c70641a198",
+          "Name": "",
+          "Description": "Knotenauswertung überwachen",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Visualisiert die Eingabe des Blocks als Ausgabe des Blocks"
+    }
+  ],
+  "Connectors": [
+    {
+      "Start": "0cd49521d47840ecbfdbff8065a3ec4a",
+      "End": "18cb8155b7e04d0184fe33ea85d72338",
+      "Id": "b8cbfa5d0aca4661bc398584f7b73544",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "d9a559f00aed41bbbf4db2be04647f9f",
+      "End": "7629e77c9ee54217ac13cf6a47b61726",
+      "Id": "f04f4513dc8c4269852c35b9d6828048",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "0b5231ddb75f4bc49fb48fe891ef3fbc",
+      "End": "0bb8e3ba68e24b4298b3f1301f397190",
+      "Id": "a1cd0edcee2c4396902459af183df05d",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "41dcae992d8d43a2bb2fc3e04ec2b8ab",
+      "End": "a2c6e90462214dda834a3cd6ca822cd6",
+      "Id": "8126c3839e4a4cafa5a931d408d4d53e",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "29d515a099874efab4aebeefb901e05c",
+      "End": "8abeedd82abe42478490d1deca819671",
+      "Id": "0eb8e7fa9f1a4a0a9d1865034ae44f67",
+      "IsHidden": "False"
+    }
+  ],
+  "Dependencies": [],
+  "NodeLibraryDependencies": [],
+  "EnableLegacyPolyCurveBehavior": true,
+  "Thumbnail": "",
+  "GraphDocumentationURL": null,
+  "ExtensionWorkspaceData": [],
+  "Author": "",
+  "Linting": {
+    "activeLinter": "Keine",
+    "activeLinterId": "7b75fb44-43fd-4631-a878-29f4d5d8399a",
+    "warningCount": 0,
+    "errorCount": 0
+  },
+  "Bindings": [],
+  "View": {
+    "Dynamo": {
+      "ScaleFactor": 0.01,
+      "HasRunWithoutCrash": true,
+      "IsVisibleInDynamoLibrary": true,
+      "Version": "3.6.1.9895",
+      "RunType": "Manual",
+      "RunPeriod": "1000"
+    },
+    "Camera": {
+      "Name": "_Hintergrundvorschau",
+      "EyeX": -17.0,
+      "EyeY": 24.0,
+      "EyeZ": 50.0,
+      "LookX": 12.0,
+      "LookY": -13.0,
+      "LookZ": -58.0,
+      "UpX": 0.0,
+      "UpY": 1.0,
+      "UpZ": 0.0
+    },
+    "ConnectorPins": [],
+    "NodeViews": [
+      {
+        "Id": "89b288db023a41b2a506c125453c8df0",
+        "Name": "1 Datenbank-CSV",
+        "IsSetAsInput": true,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": true,
+        "X": 0.0,
+        "Y": 0.0
+      },
+      {
+        "Id": "4961d99259af4910865d9aa05b37b656",
+        "Name": "2 Testlauf (True = nichts schreiben)",
+        "IsSetAsInput": true,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": true,
+        "X": 0.0,
+        "Y": 170.0
+      },
+      {
+        "Id": "fc7171920c5142e688a6fca4095eef01",
+        "Name": "3 Parameter Gerätebezeichnung",
+        "IsSetAsInput": true,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": true,
+        "X": 0.0,
+        "Y": 340.0
+      },
+      {
+        "Id": "5fbe59d2893a4fd594195308522aba98",
+        "Name": "4 Zielparameter",
+        "IsSetAsInput": true,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": true,
+        "X": 0.0,
+        "Y": 510.0
+      },
+      {
+        "Id": "83a52900df854d54b2a9eb3cf8f31ce6",
+        "Name": "LV-Nummer zuweisen v3",
+        "IsSetAsInput": false,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": true,
+        "X": 450.0,
+        "Y": 220.0
+      },
+      {
+        "Id": "c1c5fcb0d42448d1b60e92d9a3e3a6c2",
+        "Name": "Ergebnis",
+        "IsSetAsInput": false,
+        "IsSetAsOutput": true,
+        "Excluded": false,
+        "ShowGeometry": true,
+        "X": 750.0,
+        "Y": 200.0
+      }
+    ],
+    "Annotations": [],
+    "X": 100.0,
+    "Y": 60.0,
+    "Zoom": 0.8
+  }
+}
