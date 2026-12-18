@@ -5,7 +5,19 @@ Die älteren Fassungen (`lv_mapping/` und `lv_mapping/v2/`) bleiben unverändert
 
 > **Stand:** Das Skript wurde nur mit simulierten Daten getestet. Der Test in echtem Revit steht noch aus. Mach deshalb immer zuerst den Testlauf.
 
-## Was das Skript macht
+## Das Startfenster
+
+Nach „Ausführen“ öffnet sich ein Fenster mit drei Knöpfen:
+
+| Knopf | Was passiert |
+|---|---|
+| **Testlauf (nichts schreiben)** | Das Skript sucht alles, schreibt aber nichts. Du bekommst nur die Ergebnisdateien. |
+| **LV-Nummern zuweisen** | Das Skript schreibt die gefundenen LV-Nummern ins Modell. |
+| **Vom Skript eingetragene LV-Nummern löschen (Zahl)** | Löscht nur die Werte, die das Skript selbst eingetragen hat. Fragt vorher nach der PIN. Die Zahl in Klammern zeigt, wie viele Werte im Protokoll stehen. Bei 0 ist der Knopf grau. |
+
+Die PIN steht absichtlich nicht in dieser Anleitung, weil das Repository öffentlich ist. Auch im Skript steht sie nur verschlüsselt. Die PIN schützt vor einem versehentlichen Klick, nicht vor Absicht: Wer das Skript ändern kann, kann die Abfrage auch entfernen.
+
+## Was das Skript beim Zuweisen macht
 
 Für jedes Bauteil der Kategorien, die du im Fenster anhakst:
 
@@ -23,6 +35,29 @@ Regeln:
 - Zeigen Modell und Gerätebezeichnung auf **verschiedene** LV-Nummern, wird **nichts** geschrieben („Widerspruch“).
 - Steht ein Wert in der Datenbank mehrfach mit verschiedenen LV-Nummern, wird **nichts** geschrieben („Datenbank-Konflikt“).
 - Ist `LV_Nummer` ein **Typparameter**, wird nur geschrieben, wenn alle Bauteile dieses Typs dieselbe LV-Nummer bekommen. Sonst: „Typ uneinheitlich“.
+- Bauteile, die gerade ein Kollege belegt hat, und Bauteile in Modellgruppen (siehe unten) werden **vorher** erkannt und übersprungen. So kann ein einzelnes gesperrtes Bauteil nicht den ganzen Lauf scheitern lassen.
+- Jeder geschriebene Wert wird in einem **Protokoll** vermerkt: Desktop → Ordner `LV_Zuordnung_v3_Protokoll` → Datei `<Projektname>_eingetragen.csv`. Nur so weiß das Skript später, was es löschen darf. Diese Datei bitte nicht ändern oder löschen.
+
+## Was das Skript beim Löschen macht
+
+- Es liest das Protokoll.
+- Es löscht einen Wert nur, wenn im Bauteil **noch genau der Wert** steht, den das Skript eingetragen hat.
+- Von Hand eingetragene Werte bleiben stehen. Auch Werte, die nach dem Zuweisen von Hand geändert wurden, bleiben stehen.
+- Vorher: PIN-Abfrage, dann eine Rückfrage mit der Anzahl („Jetzt löschen? Ja / Nein“). „Nein“ ist vorausgewählt.
+- Die gelöschten Werte werden als Sicherung gespeichert: Desktop → Ordner `LV_Loeschen_v3_<Datum>_<Uhrzeit>` → `Geloeschte_LV_Nummern.csv`.
+- Rückgängig: direkt danach Strg + Z in Revit. Oder einfach wieder „LV-Nummern zuweisen“ – dann kommen dieselben Werte wieder.
+- Das Protokoll gehört zu diesem Rechner. Öffnest du das Projekt auf einem anderen Rechner, kennt das Skript dort die eingetragenen Werte nicht und kann sie nicht löschen.
+
+## Bauteile in Modellgruppen
+
+Eine **Modellgruppe** fasst in Revit mehrere Bauteile zusammen, die mehrfach gleich vorkommen, z. B. ein Standard-Büro mit Raumbediengerät, Präsenzmelder und Fühler, das 30-mal im Gebäude steht. Du erkennst sie daran, dass beim Anklicken eines Bauteils die ganze Gruppe markiert wird.
+
+Revit sorgt dafür, dass alle Kopien einer Gruppe gleich bleiben. Deshalb darf man einen **Exemplarparameter** eines Bauteils in einer Gruppe normalerweise nur im Modus „Gruppe bearbeiten“ ändern, und dann gilt die Änderung für alle Kopien. Ausnahme: Der Parameter ist so angelegt, dass er je Gruppe verschieden sein darf (Häkchen „Werte können je nach Gruppeninstanz variieren“ beim Projektparameter).
+
+Was das Skript macht:
+- Ist `LV_Nummer` ein **Typparameter**: Gruppen sind egal, es wird normal geschrieben.
+- Ist `LV_Nummer` ein **Exemplarparameter** mit dem Häkchen: Es wird normal geschrieben.
+- Ist `LV_Nummer` ein **Exemplarparameter ohne** Häkchen: Das Bauteil wird übersprungen und mit dem Status „in Modellgruppe“ gemeldet.
 
 ## Aufbau der Datenbank-CSV
 
@@ -63,7 +98,9 @@ Bedeutung der Status (so geschrieben wie in der Datei, ohne Umlaute):
 | Typ uneinheitlich | Typparameter, aber Bauteile des Typs brauchen verschiedene LV-Nummern | Typ aufteilen oder Parameter als Exemplarparameter anlegen |
 | Zielparameter fehlt | `LV_Nummer` gibt es an diesem Bauteil nicht, oder er ist kein Textparameter | Parameter (Typ „Text“) der Kategorie zuweisen |
 | schreibgeschuetzt | Parameter kann nicht beschrieben werden | prüfen (z. B. Formel im Parameter) |
-| Schreibfehler | Revit hat das Schreiben abgelehnt | Hinweis lesen, oft: Element von jemand anderem ausgeliehen |
+| von anderem Nutzer belegt | ein Kollege bearbeitet das Bauteil gerade (Zentralmodell) | Kollegen bitten, zu synchronisieren und freizugeben; dann neu laufen lassen |
+| in Modellgruppe | Bauteil steckt in einer Modellgruppe (siehe oben) | Häkchen „Werte können je nach Gruppeninstanz variieren“ beim Parameter setzen, oder von Hand im Modus „Gruppe bearbeiten“ eintragen |
+| Schreibfehler | Revit hat das Schreiben abgelehnt | Hinweis lesen |
 
 ---
 
@@ -84,12 +121,12 @@ Bedeutung der Status (so geschrieben wie in der Datei, ohne Umlaute):
 10. Wähle `LV_Zuordnung_v3.dyn` auf dem Desktop.
 11. Klicke im Block „1 Datenbank-CSV“ auf „Durchsuchen…“.
 12. Wähle deine Datenbank-CSV.
-13. Prüfe, dass im Block „2 Testlauf“ **True** ausgewählt ist.
-14. Prüfe, dass im Block „3 Parameter Gerätebezeichnung“ `GERÄTEBEZEICHNUNG` steht.
-15. Prüfe, dass im Block „4 Zielparameter“ `LV_Nummer` steht.
-16. Stelle unten links „Manuell“ ein.
-17. Klicke auf „Ausführen“.
-18. Hake im Fenster die Kategorien an (z. B. „HLS-Bauteile“, „Elektrische Ausstattung“).
+13. Prüfe, dass im Block „2 Parameter Gerätebezeichnung“ `GERÄTEBEZEICHNUNG` steht.
+14. Prüfe, dass im Block „3 Zielparameter“ `LV_Nummer` steht.
+15. Stelle unten links „Manuell“ ein.
+16. Klicke auf „Ausführen“.
+17. Klicke im Startfenster auf „Testlauf (nichts schreiben)“.
+18. Hake im nächsten Fenster die Kategorien an (z. B. „HLS-Bauteile“, „Elektrische Ausstattung“).
 19. Klicke auf „OK“.
 20. Warte, bis im Block „Ergebnis“ Text erscheint.
 21. Lies die erste Zeile. Dort muss „TESTLAUF: es wurde nichts geschrieben“ stehen.
@@ -132,7 +169,9 @@ C12. Lass den Editor offen. Du brauchst ihn in den nächsten Abschnitten.
 | abweichend (nicht ueberschrieben) | **Revit** oder **Datenbank** | entscheiden, welche LV-Nummer stimmt (siehe C.7) |
 | Typ uneinheitlich | **Revit** | siehe C.8 |
 | Zielparameter fehlt | **Revit** | siehe C.9 |
-| schreibgeschuetzt, Schreibfehler | **Revit** | kommen erst im echten Lauf vor, siehe „Wenn etwas nicht klappt“ |
+| von anderem Nutzer belegt | **Revit** | Kollegen bitten, zu synchronisieren und das Bauteil freizugeben |
+| in Modellgruppe | **Revit** | siehe Abschnitt „Bauteile in Modellgruppen“ oben |
+| schreibgeschuetzt, Schreibfehler | **Revit** | Hinweis lesen, siehe „Wenn etwas nicht klappt“ |
 
 ### C.4 – „kein Treffer“: Zeile in der Datenbank ergänzen
 
@@ -214,9 +253,9 @@ C54. Wiederhole Teil C, bis auf der Prüfliste nur noch Bauteile stehen, die du 
 
 ## Teil D – Echter Lauf (schreibt ins Modell)
 
-D1. Wechsle zurück zu Dynamo.
-D2. Stelle im Block „2 Testlauf“ **False** ein.
-D3. Klicke auf „Ausführen“.
+D1. Schließe in Dynamo die Datei `LV_Zuordnung_v3.dyn` und öffne sie neu (sonst rechnet Dynamo nicht neu).
+D2. Klicke auf „Ausführen“.
+D3. Klicke im Startfenster auf „LV-Nummern zuweisen“.
 D4. Hake im Fenster dieselben Kategorien an.
 D5. Prüfe, dass der Fenstertitel „SCHREIBEN“ zeigt.
 D6. Klicke auf „OK“.
@@ -224,12 +263,57 @@ D7. Warte, bis im Block „Ergebnis“ Text erscheint.
 D8. Lies die erste Zeile. Dort muss „es wurde geschrieben“ stehen.
 D9. Wähle in Revit ein Bauteil aus der Ergebnisliste aus (wie in C.7, Schritte C37–C40).
 D10. Prüfe in den Eigenschaften, dass `LV_Nummer` gefüllt ist.
-D11. Gefällt dir das Ergebnis nicht: Drücke in Revit **Strg + Z**. Das macht den ganzen Lauf auf einmal rückgängig.
+D11. Gefällt dir das Ergebnis nicht: Drücke in Revit **Strg + Z** oder nutze Teil E.
 D12. Gefällt es dir: Speichere das Revit-Projekt.
+
+## Teil E – Vom Skript eingetragene LV-Nummern löschen
+
+E1. Schließe in Dynamo die Datei `LV_Zuordnung_v3.dyn` und öffne sie neu.
+E2. Klicke auf „Ausführen“.
+E3. Klicke im Startfenster auf „Vom Skript eingetragene LV-Nummern loeschen (…)“.
+E4. Tippe im Fenster „PIN erforderlich“ die PIN ein.
+E5. Klicke auf „OK“.
+E6. Lies die Rückfrage. Dort steht, wie viele Werte gelöscht werden.
+E7. Klicke auf „Ja“.
+E8. Warte, bis im Block „Ergebnis“ Text erscheint.
+E9. Lies die erste Zeile. Dort muss „FERTIG - LOESCHEN“ stehen.
+E10. Lies die Zahlen. „geloescht“ ist die Zahl der gelöschten Werte.
+
+Was die anderen Zahlen bedeuten:
+
+| Status | Bedeutung |
+|---|---|
+| geloescht | gelöscht |
+| bereits leer | stand schon nichts mehr drin (z. B. nach Strg + Z) |
+| inzwischen geaendert (nicht geloescht) | jemand hat den Wert nach dem Zuweisen von Hand geändert – bleibt stehen |
+| Element nicht mehr vorhanden | Bauteil wurde gelöscht |
+| von anderem Nutzer belegt, in Modellgruppe, schreibgeschuetzt | konnte nicht gelöscht werden – bleibt im Protokoll, beim nächsten Löschen wird es erneut versucht |
+
+Falsche PIN: Es kommt „Falsche PIN. Es wurde nichts geloescht.“ Starte dann neu ab E1.
+
+## Teil F – Vorführung (z. B. in der Verteidigung)
+
+Vorbereitung (einmalig):
+
+F1. Öffne eine **Kopie** des Projekts, nie das echte Zentralmodell. Hake beim Öffnen „Vom Zentralmodell lösen“ an.
+F2. Lege eine Bauteilliste an mit den Spalten Modell, GERÄTEBEZEICHNUNG und `LV_Nummer`. Darin sieht man die Werte sofort.
+F3. Trage bei einem Bauteil von Hand eine falsche LV-Nummer ein. Das zeigt später „abweichend (nicht ueberschrieben)“ – und dass das Skript nichts überschreibt.
+F4. Mach einmal den ganzen Ablauf durch (Testlauf, Zuweisen, Löschen) und speichere die Kopie danach im leeren Zustand.
+F5. Nimm den Ablauf zusätzlich als Bildschirmvideo auf. Das ist deine Sicherheit, falls Revit am Tag selbst streikt.
+
+Ablauf vor Publikum:
+
+F6. Testlauf → Prüfliste zeigen.
+F7. LV-Nummern zuweisen → Bauteilliste zeigen: Die Werte sind da, der von Hand eingetragene Wert ist unverändert.
+F8. Löschen mit PIN → Bauteilliste zeigen: Die Werte sind wieder weg, der von Hand eingetragene Wert steht noch.
+F9. Noch einmal zuweisen → dasselbe Ergebnis wie in F7.
+
+Tipp **Dynamo Player** (Registerkarte „Verwalten“ → „Dynamo Player“): Dort sieht das Publikum keine Blöcke, nur das Skript und einen Abspielen-Knopf. Den Ordner mit `LV_Zuordnung_v3.dyn` wählst du dort über das Ordner-Symbol. Ob der Player bei jedem Klick auf „Abspielen“ neu rechnet, ohne dass du die Datei neu öffnest, muss in echtem Revit noch getestet werden. Probier das vor der Verteidigung aus.
 
 ## Wenn etwas nicht klappt
 
-- **Nach „Ausführen“ passiert nichts:** Dynamo rechnet einen Block nur neu, wenn sich ein Eingang geändert hat. Schließe die .dyn-Datei und öffne sie neu. Oder stelle den Schalter „2 Testlauf“ einmal um und wieder zurück.
+- **Nach „Ausführen“ passiert nichts / das Startfenster kommt nicht:** Dynamo rechnet einen Block nur neu, wenn sich ein Eingang geändert hat. Schließe die .dyn-Datei und öffne sie neu.
+- **Löschen-Knopf ist grau (0):** Im Protokoll steht nichts. Entweder hat das Skript auf diesem Rechner für dieses Projekt noch nichts eingetragen, oder alles wurde schon gelöscht. Prüfe, ob der Projektname derselbe ist wie beim Zuweisen (eine umbenannte Kopie hat ein eigenes Protokoll).
 - **„FEHLER: Datenbank-CSV nicht gefunden“:** Wähle die CSV in Block 1 neu aus.
 - **Viele „kein Treffer“:** Öffne `1_Ergebnis_alle_Bauteile.csv` und schau, was in „Modell“ und „GERÄTEBEZEICHNUNG“ steht. Genau dieser Text (ohne Leerzeichen, Groß/Klein egal) muss in Spalte 1 der Datenbank stehen.
 - **Umlaute in Excel kaputt:** Öffne die CSV über Excel → „Daten“ → „Aus Text/CSV“ und wähle „65001: Unicode (UTF-8)“.
